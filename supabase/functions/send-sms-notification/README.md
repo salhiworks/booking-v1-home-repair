@@ -13,15 +13,24 @@ supabase secrets set \
   TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \
   TWILIO_AUTH_TOKEN=your_twilio_auth_token \
   TWILIO_PHONE_NUMBER=+15551234567 \
-  OWNER_PHONE_NUMBER=+15557654321
+  OWNER_PHONE_NUMBER=+15557654321 \
+  BOOKING_WEBHOOK_SECRET=paste_a_long_random_value_here
+```
+
+`BOOKING_WEBHOOK_SECRET` protects the function: only requests that send the same
+value in the `x-webhook-secret` HTTP header are accepted. Use 32 or more random
+characters, for example the output of:
+
+```sql
+select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 ```
 
 Notes:
 - All phone numbers must be E.164 (`+` + country code + number, no spaces).
 - `TWILIO_PHONE_NUMBER` must be a Twilio-owned number (or verified sender).
-- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are auto-injected by the
-  platform — do not set them manually. They are used to look up the service
-  name from `public.services`.
+- `SUPABASE_URL` and a secret key (`SUPABASE_SECRET_KEYS`, or the legacy
+  `SUPABASE_SERVICE_ROLE_KEY`) are auto-injected by the platform — do not set
+  them manually. They are used to look up the service name from `public.services`.
 
 ## 2. Deploy
 
@@ -30,11 +39,12 @@ supabase functions deploy send-sms-notification --no-verify-jwt
 ```
 
 `--no-verify-jwt` is required because Supabase Database Webhooks do not send
-a user JWT.
+a user JWT. The function checks the `x-webhook-secret` header itself, so it
+refuses every request that does not come from your webhook.
 
 ## 3. Database Webhook settings
 
-In Supabase Dashboard → **Database → Webhooks → Create a new webhook**:
+In Supabase Dashboard → **Integrations → Database Webhooks → Create a new webhook**:
 
 | Field           | Value                                                                 |
 | --------------- | --------------------------------------------------------------------- |
@@ -44,7 +54,7 @@ In Supabase Dashboard → **Database → Webhooks → Create a new webhook**:
 | Type            | Supabase Edge Functions                                               |
 | Edge function   | `send-sms-notification`                                               |
 | Method          | `POST`                                                                |
-| HTTP headers    | `Content-Type: application/json` (added automatically)                |
+| HTTP headers    | `Content-Type: application/json` (added automatically) and `x-webhook-secret` = your `BOOKING_WEBHOOK_SECRET` value |
 | HTTP params     | (none)                                                                |
 | Timeout         | 5000 ms                                                               |
 

@@ -9,9 +9,15 @@
 //   TWILIO_AUTH_TOKEN
 //   TWILIO_PHONE_NUMBER     (E.164, e.g. +15551234567)
 //   OWNER_PHONE_NUMBER      (E.164, e.g. +15557654321)
+//   BOOKING_WEBHOOK_SECRET  (32+ random characters; the Database Webhook must
+//                            send it in the x-webhook-secret HTTP header)
 //
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are auto-injected by the platform
-// and are used to look up the service name from public.services.
+// Only your Database Webhook can call this function: requests without the
+// matching x-webhook-secret header are refused (401).
+//
+// SUPABASE_URL and a secret key (SUPABASE_SECRET_KEYS, or the legacy
+// SUPABASE_SERVICE_ROLE_KEY) are auto-injected by the platform and are used to
+// look up the service name from public.services.
 
 // deno-lint-ignore-file no-explicit-any
 
@@ -61,7 +67,8 @@ async function fetchServiceName(
     const res = await fetch(url, {
       headers: {
         apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
+        // New sb_secret_ keys go on the apikey header only; legacy JWT keys also need Authorization.
+        ...(serviceRoleKey.startsWith("sb_") ? {} : { Authorization: `Bearer ${serviceRoleKey}` }),
         Accept: "application/json",
       },
     });
@@ -71,6 +78,35 @@ async function fetchServiceName(
   } catch {
     return null;
   }
+}
+
+// Supabase's new secret keys (sb_secret_...) first, the legacy service_role key as a fallback.
+function readServerKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    if (typeof keys?.default === "string" && keys.default) return keys.default;
+  } catch {
+    // Not set: use the legacy key below.
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+}
+
+function sameSecret(given: string, expected: string): boolean {
+  const a = new TextEncoder().encode(given);
+  const b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
+  return expected.length > 0 && diff === 0;
+}
+
+// Names cannot carry links into a text message sent from your number.
+function plainText(value: unknown, max: number): string {
+  return String(value ?? "")
+    .replace(/https?:\/\/\S+|www\.\S+|\S+\.(?:[a-z]{2,})(?:\/\S*)?/gi, " ")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 function formatDateTime(date?: string | null, start?: string | null): string {
@@ -123,13 +159,15 @@ Deno.serve(async (req: Request) => {
   const twilioFrom = Deno.env.get("TWILIO_PHONE_NUMBER");
   const ownerPhone = Deno.env.get("OWNER_PHONE_NUMBER");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceRoleKey = readServerKey();
+  const webhookSecret = Deno.env.get("BOOKING_WEBHOOK_SECRET") ?? "";
 
   const missing = [
     ["TWILIO_ACCOUNT_SID", accountSid],
     ["TWILIO_AUTH_TOKEN", authToken],
     ["TWILIO_PHONE_NUMBER", twilioFrom],
     ["OWNER_PHONE_NUMBER", ownerPhone],
+    ["BOOKING_WEBHOOK_SECRET (32+ characters)", webhookSecret.length >= 32 ? webhookSecret : ""],
   ]
     .filter(([, v]) => !v)
     .map(([k]) => k);
@@ -139,6 +177,10 @@ Deno.serve(async (req: Request) => {
       { success: false, error: `Missing secrets: ${missing.join(", ")}` },
       500,
     );
+  }
+
+  if (!sameSecret(req.headers.get("x-webhook-secret") ?? "", webhookSecret)) {
+    return json({ success: false, error: "Unauthorized" }, 401);
   }
 
   let payload: WebhookPayload;
@@ -175,7 +217,7 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const customerName = record.full_name?.trim() || "A customer";
+  const customerName = plainText(record.full_name, 60) || "A customer";
   const service = serviceName || "a service";
   const when = formatDateTime(record.appointment_date, record.start_time);
   const phoneLine = record.phone?.trim()
