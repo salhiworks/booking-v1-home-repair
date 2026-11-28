@@ -20,6 +20,7 @@ export const demoSettings: BusinessSettings = {
   business_address: '440 Maple Avenue, Suite 12, Austin, TX 78701',
   slot_interval_minutes: 30,
   booking_notice_hours: 2,
+  time_zone: 'America/New_York',
   created_at: new Date().toISOString(),
 };
 

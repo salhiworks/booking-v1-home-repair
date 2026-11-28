@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import type { BlockedDate } from '../../types/database';
 import PageHeader from '../../components/ui/PageHeader';
 import { prettyDate } from '../../lib/format';
+import { businessToday, dateKey, parseDateKey, resolveTimeZone } from '../../lib/businessTime';
 
 export default function AdminBlockedDates() {
   const [items, setItems] = useState<BlockedDate[]>([]);
@@ -13,6 +14,8 @@ export default function AdminBlockedDates() {
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // Business time zone for "today"; null = use the device date.
+  const [zone, setZone] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -33,6 +36,14 @@ export default function AdminBlockedDates() {
 
   useEffect(() => {
     void load();
+    void supabase
+      .from('business_settings')
+      .select('*')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error) setZone(resolveTimeZone(data));
+      });
   }, []);
 
   const add = async () => {
@@ -69,7 +80,7 @@ export default function AdminBlockedDates() {
     }
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dateKey(zone ? businessToday(zone) : new Date());
   const upcoming = items.filter((i) => i.blocked_date >= today);
   const past = items.filter((i) => i.blocked_date < today);
 
@@ -144,7 +155,7 @@ export default function AdminBlockedDates() {
                   <li key={b.id} className="px-6 py-4 flex items-center gap-4">
                     <div className="h-11 w-11 rounded-xl bg-red-50 text-red-600 border border-red-100 flex flex-col items-center justify-center">
                       <span className="text-[10px] uppercase font-semibold tracking-wider leading-none">
-                        {new Date(b.blocked_date).toLocaleString('en-US', { month: 'short' })}
+                        {parseDateKey(b.blocked_date).toLocaleString('en-US', { month: 'short' })}
                       </span>
                       <span className="text-base font-bold leading-tight">{b.blocked_date.slice(-2)}</span>
                     </div>

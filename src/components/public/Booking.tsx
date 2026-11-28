@@ -21,6 +21,7 @@ import {
   isBefore,
   isSameDay,
   isSameMonth,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   endOfWeek,
@@ -30,9 +31,13 @@ import { buildAvailableSlots, slotToInsert, type Slot } from '../../lib/availabi
 import { currency, formatDuration, prettyDate, prettyTime } from '../../lib/format';
 import { imageForService } from '../../lib/serviceImages';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { businessNow, businessToday } from '../../lib/businessTime';
+import { businessNow, businessToday, dateKey, resolveTimeZone } from '../../lib/businessTime';
 
 type Step = 1 | 2 | 3 | 4;
+
+type Notice = { title: string; detail?: string; onRetry?: () => void };
+
+const LOAD_ERROR = "We couldn't load the available times. Please try again.";
 
 interface Props {
   data: ReturnType<typeof import('../../hooks/usePublicData').usePublicData>;
@@ -46,7 +51,25 @@ interface FormState {
 }
 
 export default function Booking({ data }: Props) {
-  const { services, hours, blockedDates, appointments, settings, loading, refreshBusy } = data;
+  const { services, hours, blockedDates, appointments, settings, loading, error, busyState, refresh, refreshBusy } = data;
+  // The business time zone; null = settings row without a valid time_zone.
+  const zone = resolveTimeZone(settings);
+  const retry = () => void refresh();
+  // Shown instead of the time slots: never "all times free" on an error.
+  const bookingNotice: Notice | null =
+    error || busyState === 'failed'
+      ? { title: LOAD_ERROR, onRetry: retry }
+      : busyState === 'missing' || (!zone && settings?.time_zone === undefined)
+      ? {
+          title: "Online booking isn't set up yet.",
+          detail: 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.',
+        }
+      : !zone
+      ? {
+          title: "Online booking isn't set up yet.",
+          detail: 'Site owner: choose your business time zone in the dashboard Settings.',
+        }
+      : null;
 
   const [step, setStep] = useState<Step>(1);
   const [service, setService] = useState<Service | null>(null);
@@ -62,7 +85,7 @@ export default function Booking({ data }: Props) {
   }>(null);
 
   const slots = useMemo(() => {
-    if (!service || !date) return [];
+    if (!service || !date || !zone) return [];
     return buildAvailableSlots({
       date,
       service,
@@ -70,8 +93,9 @@ export default function Booking({ data }: Props) {
       blockedDates,
       appointments,
       settings,
+      now: businessNow(zone),
     });
-  }, [service, date, hours, blockedDates, appointments, settings]);
+  }, [service, date, hours, blockedDates, appointments, settings, zone]);
 
   const goNext = () => {
     setSubmitError(null);
@@ -164,6 +188,7 @@ export default function Booking({ data }: Props) {
               {step === 1 && (
                 <Step1
                   loading={loading}
+                  loadNotice={error ? { title: LOAD_ERROR, onRetry: retry } : null}
                   services={services}
                   selected={service}
                   onSelect={(s) => {
@@ -183,8 +208,9 @@ export default function Booking({ data }: Props) {
                   hours={hours}
                   slots={slots}
                   noticeHours={settings?.booking_notice_hours ?? 2}
-                  timeZone={settings?.time_zone}
+                  timeZone={zone}
                   notice={submitError}
+                  bookingNotice={bookingNotice}
                 />
               )}
               {step === 3 && (
@@ -210,7 +236,7 @@ export default function Booking({ data }: Props) {
                     <button
                       onClick={goNext}
                       disabled={
-                        (step === 1 && !service) || (step === 2 && (!date || !slot))
+                        (step === 1 && !service) || (step === 2 && (!date || !slot || !!bookingNotice))
                       }
                       className="btn-primary"
                     >
@@ -306,14 +332,30 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
+function BookingNotice({ title, detail, onRetry }: Notice) {
+  return (
+    <div className="min-h-40 rounded-xl border border-dashed border-ink-200 bg-ink-50 flex flex-col items-center justify-center gap-1 p-5 text-center">
+      <p className="text-sm font-semibold text-ink-800">{title}</p>
+      {detail && <p className="text-xs text-ink-500">{detail}</p>}
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="btn-outline mt-3">
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ===================== Step 1: Service ===================== */
 function Step1({
   loading,
+  loadNotice,
   services,
   selected,
   onSelect,
 }: {
   loading: boolean;
+  loadNotice: Notice | null;
   services: Service[];
   selected: Service | null;
   onSelect: (s: Service) => void;
@@ -330,7 +372,9 @@ function Step1({
         </div>
       </div>
 
-      {loading ? (
+      {loadNotice ? (
+        <BookingNotice {...loadNotice} />
+      ) : loading ? (
         <div className="grid sm:grid-cols-2 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-28 rounded-2xl bg-ink-100 animate-pulse" />
@@ -406,6 +450,7 @@ function Step2({
   noticeHours,
   timeZone,
   notice,
+  bookingNotice,
 }: {
   service: Service | null;
   date: Date | null;
@@ -416,11 +461,12 @@ function Step2({
   hours: { weekday: number; is_open: boolean }[];
   slots: Slot[];
   noticeHours: number;
-  timeZone?: string;
+  timeZone: string | null;
   notice?: string | null;
+  bookingNotice: Notice | null;
 }) {
-  const [cursor, setCursor] = useState(() => startOfMonth(businessNow(timeZone)));
-  const today = businessToday(timeZone);
+  const [cursor, setCursor] = useState(() => startOfMonth(timeZone ? businessToday(timeZone) : new Date()));
+  const today = timeZone ? businessToday(timeZone) : startOfDay(new Date());
 
   const monthDays = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor), { weekStartsOn: 0 });
@@ -533,7 +579,9 @@ function Step2({
             <Clock className="h-5 w-5 text-ink-300" />
           </div>
 
-          {!date ? (
+          {bookingNotice ? (
+            <BookingNotice {...bookingNotice} />
+          ) : !date ? (
             <div className="h-40 rounded-xl border border-dashed border-ink-200 flex items-center justify-center text-sm text-ink-400">
               Pick a date from the calendar.
             </div>
@@ -688,7 +736,7 @@ function Step4({
           <Row label="Service" value={service.name} />
           <Row label="Duration" value={formatDuration(service.duration_minutes)} />
           <Row label="Estimated total" value={currency(service.price)} />
-          <Row label="Date" value={prettyDate(slot.start.toISOString().slice(0, 10))} />
+          <Row label="Date" value={prettyDate(dateKey(slot.start))} />
           <Row label="Time" value={`${prettyTime(slot.start.toTimeString().slice(0, 8))} – ${prettyTime(slot.end.toTimeString().slice(0, 8))}`} />
           <Row label="Name" value={form.full_name} />
           <Row label="Email" value={form.email} />

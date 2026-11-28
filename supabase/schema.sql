@@ -53,6 +53,8 @@ create table business_settings (
   slot_interval_minutes integer not null default 30,
   booking_notice_hours integer not null default 6,
   time_zone text not null default 'America/New_York',
+  requests_per_customer_per_day integer not null default 5 check (requests_per_customer_per_day between 1 and 50),
+  requests_per_hour integer not null default 30 check (requests_per_hour between 1 and 1000),
   created_at timestamp with time zone default now()
 );
 
@@ -254,6 +256,28 @@ create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to anon, authenticated, service_role;
 
+-- The business time zone must be a real time zone name, such as America/New_York.
+create or replace function private.check_settings()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.time_zone := btrim(new.time_zone);
+  if new.time_zone ~ '^(posix/|right/|Factory$)' or not exists (
+    select 1 from pg_catalog.pg_timezone_names z where z.name = new.time_zone
+  ) then
+    raise exception 'Please choose a valid time zone, such as America/New_York.';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.check_settings() from public, anon, authenticated;
+create or replace trigger check_settings
+before insert or update of time_zone on public.business_settings
+for each row execute function private.check_settings();
+
 create or replace function private.check_appointment()
 returns trigger
 language plpgsql
@@ -295,10 +319,11 @@ begin
     end if;
     new.end_time := new.start_time + make_interval(mins => duration);
     select * into settings from public.business_settings order by created_at limit 1;
+    -- "Now" is the business's wall clock, never the visitor's.
     begin
-      local_now := now() at time zone coalesce(settings.time_zone, 'UTC');
+      local_now := now() at time zone coalesce(settings.time_zone, 'America/New_York');
     exception when others then
-      local_now := now() at time zone 'UTC';
+      raise exception 'Online booking is paused: the business time zone setting is not valid.';
     end;
     if new.end_time <= new.start_time then
       raise exception 'This time is outside opening hours.';
@@ -320,14 +345,19 @@ begin
     ) then
       raise exception 'This time is outside opening hours.';
     end if;
-    -- Simple abuse limits (change the numbers if your business needs more).
+    -- Requests are checked one at a time, so the limits below also hold for requests sent together.
+    perform pg_advisory_xact_lock(hashtext('public.appointments'));
+    -- Simple abuse limits. Change the two numbers in your business_settings table if your business needs more.
     if (select count(*) from public.appointments x
         where x.status = 'pending' and x.created_at > now() - interval '1 day'
-          and (lower(x.email) = new.email or x.phone = new.phone)) >= 3 then
+          and (lower(x.email) = new.email
+            or regexp_replace(x.phone, '[^0-9]', '', 'g') = regexp_replace(new.phone, '[^0-9]', '', 'g'))
+       ) >= coalesce(settings.requests_per_customer_per_day, 5) then
       raise exception 'You already have pending requests. We will contact you soon.';
     end if;
     if (select count(*) from public.appointments x
-        where x.status = 'pending' and x.created_at > now() - interval '1 hour') >= 30 then
+        where x.status = 'pending' and x.created_at > now() - interval '1 hour'
+       ) >= coalesce(settings.requests_per_hour, 30) then
       raise exception 'We are receiving many requests right now. Please try again later.';
     end if;
   end if;
@@ -362,7 +392,7 @@ as $$
   select a.appointment_date, a.start_time, a.end_time
   from public.appointments a
   where a.status in ('pending', 'confirmed')
-    and a.appointment_date between p_from and least(p_to, p_from + 62)
+    and a.appointment_date between greatest(p_from, current_date - 1) and least(p_to, p_from + 62)
   order by 1, 2;
 $$;
 

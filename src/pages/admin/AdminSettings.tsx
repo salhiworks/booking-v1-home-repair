@@ -3,6 +3,7 @@ import { Building2, Check, Loader2, Save, Settings as SettingsIcon } from 'lucid
 import { supabase } from '../../lib/supabase';
 import type { BusinessSettings } from '../../types/database';
 import PageHeader from '../../components/ui/PageHeader';
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from '../../lib/businessTime';
 
 interface FormState {
   business_name: string;
@@ -21,7 +22,7 @@ const EMPTY: FormState = {
   business_address: '440 Maple Avenue, Suite 12, Austin, TX 78701',
   slot_interval_minutes: '30',
   booking_notice_hours: '2',
-  time_zone: 'America/New_York',
+  time_zone: DEFAULT_TIME_ZONE,
 };
 
 export default function AdminSettings() {
@@ -50,7 +51,7 @@ export default function AdminSettings() {
             business_address: data.business_address ?? '',
             slot_interval_minutes: String(data.slot_interval_minutes ?? 30),
             booking_notice_hours: String(data.booking_notice_hours ?? 2),
-            time_zone: data.time_zone ?? 'America/New_York',
+            time_zone: data.time_zone ?? DEFAULT_TIME_ZONE,
           });
         }
       } catch (e) {
@@ -74,7 +75,7 @@ export default function AdminSettings() {
         business_address: form.business_address.trim(),
         slot_interval_minutes: Math.max(5, parseInt(form.slot_interval_minutes, 10) || 30),
         booking_notice_hours: Math.max(0, parseInt(form.booking_notice_hours, 10) || 0),
-        time_zone: form.time_zone.trim() || 'America/New_York',
+        time_zone: form.time_zone.trim() || DEFAULT_TIME_ZONE,
       };
       if (settings) {
         const { data, error } = await supabase
@@ -97,7 +98,9 @@ export default function AdminSettings() {
       setSuccess(true);
       setTimeout(() => setSuccess(false), 2200);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save settings');
+      // Supabase errors are plain objects with a message (e.g. an invalid time zone).
+      const message = e && typeof e === 'object' && 'message' in e ? String(e.message) : '';
+      setError(message || 'Failed to save settings');
     } finally {
       setSaving(false);
     }
@@ -232,14 +235,19 @@ export default function AdminSettings() {
               </div>
               <div>
                 <label className="label" htmlFor="tz">Time Zone</label>
-                <input
+                <select
                   id="tz"
                   className="input"
-                  placeholder="America/New_York"
                   value={form.time_zone}
                   onChange={(e) => setForm((f) => ({ ...f, time_zone: e.target.value }))}
-                />
-                <p className="text-xs text-ink-500 mt-1.5">IANA time zone, e.g. America/New_York</p>
+                >
+                  {timeZoneOptions(form.time_zone).map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-ink-500 mt-1.5">Bookings, availability and booking notice use this time zone.</p>
               </div>
             </div>
           </div>

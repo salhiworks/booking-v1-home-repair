@@ -17,6 +17,7 @@ import type { Appointment, Service } from '../../types/database';
 import PageHeader from '../../components/ui/PageHeader';
 import StatusBadge from '../../components/ui/StatusBadge';
 import { prettyTime, shortDate } from '../../lib/format';
+import { businessToday, dateKey, parseDateKey, resolveTimeZone } from '../../lib/businessTime';
 
 interface State {
   appointments: Appointment[];
@@ -32,8 +33,18 @@ export default function AdminOverview() {
     loading: true,
     error: null,
   });
+  // Business time zone for "today"; null = use the device date.
+  const [zone, setZone] = useState<string | null>(null);
 
   useEffect(() => {
+    void supabase
+      .from('business_settings')
+      .select('*')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error) setZone(resolveTimeZone(data));
+      });
     const load = async () => {
       try {
         const [apptRes, svcRes] = await Promise.all([
@@ -59,7 +70,7 @@ export default function AdminOverview() {
     void load();
   }, []);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dateKey(zone ? businessToday(zone) : new Date());
   const upcoming = state.appointments
     .filter(
       (a) =>
@@ -162,7 +173,7 @@ export default function AdminOverview() {
                 <li key={a.id} className="px-6 py-4 flex items-center gap-4">
                   <div className="h-11 w-11 rounded-xl bg-ember-50 text-ember-700 flex flex-col items-center justify-center border border-ember-100">
                     <span className="text-[10px] uppercase font-semibold tracking-wider leading-none">
-                      {new Date(a.appointment_date).toLocaleString('en-US', { month: 'short' })}
+                      {parseDateKey(a.appointment_date).toLocaleString('en-US', { month: 'short' })}
                     </span>
                     <span className="text-base font-bold leading-tight">
                       {a.appointment_date.slice(-2)}
