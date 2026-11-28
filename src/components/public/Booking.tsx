@@ -21,7 +21,6 @@ import {
   isBefore,
   isSameDay,
   isSameMonth,
-  startOfDay,
   startOfMonth,
   startOfWeek,
   endOfWeek,
@@ -31,6 +30,7 @@ import { buildAvailableSlots, slotToInsert, type Slot } from '../../lib/availabi
 import { currency, formatDuration, prettyDate, prettyTime } from '../../lib/format';
 import { imageForService } from '../../lib/serviceImages';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { businessNow, businessToday } from '../../lib/businessTime';
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -46,7 +46,7 @@ interface FormState {
 }
 
 export default function Booking({ data }: Props) {
-  const { services, hours, blockedDates, appointments, settings, loading } = data;
+  const { services, hours, blockedDates, appointments, settings, loading, refreshBusy } = data;
 
   const [step, setStep] = useState<Step>(1);
   const [service, setService] = useState<Service | null>(null);
@@ -73,7 +73,10 @@ export default function Booking({ data }: Props) {
     });
   }, [service, date, hours, blockedDates, appointments, settings]);
 
-  const goNext = () => setStep((s) => (Math.min(4, s + 1) as Step));
+  const goNext = () => {
+    setSubmitError(null);
+    setStep((s) => (Math.min(4, s + 1) as Step));
+  };
   const goBack = () => setStep((s) => (Math.max(1, s - 1) as Step));
 
   const handleReset = () => {
@@ -111,7 +114,18 @@ export default function Booking({ data }: Props) {
       };
       // IMPORTANT: do NOT chain .select() — public users can insert but not read.
       const { error } = await supabase.from('appointments').insert(insertPayload);
-      if (error) throw error;
+      if (error) {
+        if (error.code === '23P01') {
+          // Someone booked this time first: refresh busy times, back to time selection, keep the details.
+          setSubmitError(error.message || 'That time was just booked. Please choose another time.');
+          setSlot(null);
+          setStep(2);
+          void refreshBusy();
+        } else {
+          setSubmitError(error.message || 'Could not submit your appointment.');
+        }
+        return;
+      }
 
       setConfirmation({ service, slot, form });
       setStep(4);
@@ -169,6 +183,8 @@ export default function Booking({ data }: Props) {
                   hours={hours}
                   slots={slots}
                   noticeHours={settings?.booking_notice_hours ?? 2}
+                  timeZone={settings?.time_zone}
+                  notice={submitError}
                 />
               )}
               {step === 3 && (
@@ -388,6 +404,8 @@ function Step2({
   hours,
   slots,
   noticeHours,
+  timeZone,
+  notice,
 }: {
   service: Service | null;
   date: Date | null;
@@ -398,9 +416,11 @@ function Step2({
   hours: { weekday: number; is_open: boolean }[];
   slots: Slot[];
   noticeHours: number;
+  timeZone?: string;
+  notice?: string | null;
 }) {
-  const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
-  const today = startOfDay(new Date());
+  const [cursor, setCursor] = useState(() => startOfMonth(businessNow(timeZone)));
+  const today = businessToday(timeZone);
 
   const monthDays = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor), { weekStartsOn: 0 });
@@ -436,6 +456,12 @@ function Step2({
           </p>
         </div>
       </div>
+
+      {notice && (
+        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {notice}
+        </div>
+      )}
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Calendar */}

@@ -1,6 +1,7 @@
 import { addMinutes, format } from 'date-fns';
-import type { Appointment, BlockedDate, BusinessHours, BusinessSettings, Service } from '../types/database';
+import type { BlockedDate, BookedSlot, BusinessHours, BusinessSettings, Service } from '../types/database';
 import { toDateKey, toTimeKey } from './format';
+import { businessNow } from './businessTime';
 
 export interface Slot {
   start: Date;
@@ -13,7 +14,7 @@ interface BuildSlotsArgs {
   service: Service;
   hours: BusinessHours[];
   blockedDates: BlockedDate[];
-  appointments: Appointment[];
+  appointments: BookedSlot[];
   settings: BusinessSettings | null;
   now?: Date;
 }
@@ -35,7 +36,7 @@ export function buildAvailableSlots({
   blockedDates,
   appointments,
   settings,
-  now = new Date(),
+  now = businessNow(settings?.time_zone),
 }: BuildSlotsArgs): Slot[] {
   if (!service) return [];
 

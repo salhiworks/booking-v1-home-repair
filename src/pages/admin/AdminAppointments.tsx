@@ -88,7 +88,11 @@ export default function AdminAppointments() {
         .from('appointments')
         .update({ status })
         .eq('id', id);
-      if (error) throw error;
+      if (error) {
+        // The status stays as it was; an overlap with another booking is refused by the database.
+        setError(error.code === '23P01' ? 'This time overlaps another booking.' : error.message || 'Failed to update status');
+        return;
+      }
       setAppointments((prev) =>
         prev.map((a) => (a.id === id ? { ...a, status } : a))
       );

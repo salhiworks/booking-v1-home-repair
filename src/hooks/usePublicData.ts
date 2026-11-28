@@ -7,9 +7,11 @@ import {
   demoServices,
   demoSettings,
 } from '../lib/demoData';
+import { addDays } from 'date-fns';
+import { businessToday, dateKey } from '../lib/businessTime';
 import type {
-  Appointment,
   BlockedDate,
+  BookedSlot,
   BusinessHours,
   BusinessSettings,
   Service,
@@ -19,18 +21,38 @@ interface PublicData {
   services: Service[];
   hours: BusinessHours[];
   blockedDates: BlockedDate[];
-  appointments: Appointment[];
+  appointments: BookedSlot[];
   settings: BusinessSettings | null;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  refreshBusy: () => Promise<void>;
+}
+
+// Busy times come from get_booked_slots (visitors cannot read appointments).
+// On an error we continue with no busy times: the database is the final check.
+async function loadBookedSlots(timeZone?: string | null): Promise<BookedSlot[]> {
+  const today = businessToday(timeZone);
+  const { data, error } = await supabase.rpc('get_booked_slots', {
+    p_from: dateKey(today),
+    p_to: dateKey(addDays(today, 62)),
+  });
+  if (error) {
+    console.warn('Could not load booked times:', error.message);
+    return [];
+  }
+  return ((data ?? []) as BookedSlot[]).map((row) => ({
+    appointment_date: row.appointment_date,
+    start_time: row.start_time,
+    end_time: row.end_time,
+  }));
 }
 
 export function usePublicData(): PublicData {
   const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<BusinessHours[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointments, setAppointments] = useState<BookedSlot[]>([]);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,19 +97,7 @@ export function usePublicData(): PublicData {
       setBlockedDates(blockedRes.data ?? []);
       setSettings(settingsRes.data ?? null);
 
-      // Public appointments fetch is optional — slot availability also works
-      // when policies restrict reads. We attempt, and silently fall back to
-      // an empty list if forbidden.
-      const today = new Date().toISOString().slice(0, 10);
-      const apptRes = await supabase
-        .from('appointments')
-        .select('id, appointment_date, start_time, end_time, status, service_id')
-        .gte('appointment_date', today);
-      if (!apptRes.error) {
-        setAppointments((apptRes.data ?? []) as unknown as Appointment[]);
-      } else {
-        setAppointments([]);
-      }
+      setAppointments(await loadBookedSlots(settingsRes.data?.time_zone));
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Failed to load data';
       setError(msg);
@@ -96,10 +106,15 @@ export function usePublicData(): PublicData {
     }
   };
 
+  const refreshBusy = async () => {
+    if (!isSupabaseConfigured) return;
+    setAppointments(await loadBookedSlots(settings?.time_zone));
+  };
+
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { services, hours, blockedDates, appointments, settings, loading, error, refresh: load };
+  return { services, hours, blockedDates, appointments, settings, loading, error, refresh: load, refreshBusy };
 }

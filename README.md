@@ -25,20 +25,14 @@ Visit:
 ## Supabase setup
 
 1. Create a Supabase project.
-2. In the SQL editor, paste and run [`supabase/schema.sql`](./supabase/schema.sql) — it creates all tables, policies, and seed data.
-3. In **Authentication → Users**, create a user with email + password for your admin.
-4. Promote the user to admin by running:
-
-```sql
-insert into public.admin_users (user_id) values ('<the auth user id>');
-```
-
-5. Sign in at `/admin` with the user's email and password.
+2. In **Authentication → Users**, create a user with email + password for your admin and copy its user id.
+3. In the SQL editor, paste the guide's Full Setup SQL (the same as [`supabase/schema.sql`](./supabase/schema.sql)), replace `PASTE_YOUR_AUTH_USER_ID_HERE` with that user id, and run it — it creates all tables, policies, booking rules, and seed data, and makes the user an admin.
+4. Sign in at `/admin` with the user's email and password.
 
 ## Architecture
 
 - `src/lib/supabase.ts` — Supabase client (uses `import.meta.env.VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`).
-- `src/lib/availability.ts` — slot generator using business hours, blocked dates, existing appointments, service duration, slot interval, and booking notice.
+- `src/lib/availability.ts` — slot generator using business hours, blocked dates, busy times from `get_booked_slots`, service duration, slot interval, and booking notice (on the business time zone).
 - `src/hooks/usePublicData.ts` — loads services, hours, blocked dates, business settings for the public site.
 - `src/hooks/useAdminAuth.ts` — Supabase Auth session handling + `admin_users.user_id` check (uses `maybeSingle()`, never auto-signs out on transient errors).
 - `src/pages/PublicSite.tsx` — Navbar + Hero + Services + About + Booking + Footer.
@@ -47,7 +41,7 @@ insert into public.admin_users (user_id) values ('<the auth user id>');
 
 ## Booking insert rule
 
-Public users **can insert** appointments but cannot read them. The booking form uses:
+Public users **can insert** appointments but cannot read them (busy times come from the `get_booked_slots` function, without personal data). The database checks every request and refuses double bookings. The booking form uses:
 
 ```ts
 const { error } = await supabase.from('appointments').insert(payload);

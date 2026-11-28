@@ -11,6 +11,7 @@ interface FormState {
   business_address: string;
   slot_interval_minutes: string;
   booking_notice_hours: string;
+  time_zone: string;
 }
 
 const EMPTY: FormState = {
@@ -20,6 +21,7 @@ const EMPTY: FormState = {
   business_address: '440 Maple Avenue, Suite 12, Austin, TX 78701',
   slot_interval_minutes: '30',
   booking_notice_hours: '2',
+  time_zone: 'America/New_York',
 };
 
 export default function AdminSettings() {
@@ -48,6 +50,7 @@ export default function AdminSettings() {
             business_address: data.business_address ?? '',
             slot_interval_minutes: String(data.slot_interval_minutes ?? 30),
             booking_notice_hours: String(data.booking_notice_hours ?? 2),
+            time_zone: data.time_zone ?? 'America/New_York',
           });
         }
       } catch (e) {
@@ -71,6 +74,7 @@ export default function AdminSettings() {
         business_address: form.business_address.trim(),
         slot_interval_minutes: Math.max(5, parseInt(form.slot_interval_minutes, 10) || 30),
         booking_notice_hours: Math.max(0, parseInt(form.booking_notice_hours, 10) || 0),
+        time_zone: form.time_zone.trim() || 'America/New_York',
       };
       if (settings) {
         const { data, error } = await supabase
@@ -225,6 +229,17 @@ export default function AdminSettings() {
                   onChange={(e) => setForm((f) => ({ ...f, booking_notice_hours: e.target.value }))}
                 />
                 <p className="text-xs text-ink-500 mt-1.5">Minimum lead time before a customer can book.</p>
+              </div>
+              <div>
+                <label className="label" htmlFor="tz">Time Zone</label>
+                <input
+                  id="tz"
+                  className="input"
+                  placeholder="America/New_York"
+                  value={form.time_zone}
+                  onChange={(e) => setForm((f) => ({ ...f, time_zone: e.target.value }))}
+                />
+                <p className="text-xs text-ink-500 mt-1.5">IANA time zone, e.g. America/New_York</p>
               </div>
             </div>
           </div>
