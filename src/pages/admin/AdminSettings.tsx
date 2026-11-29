@@ -15,6 +15,8 @@ interface FormState {
   time_zone: string;
 }
 
+const TZ_REMINDER_KEY = 'bookingV1:tzReminderDismissed';
+
 const EMPTY: FormState = {
   business_name: 'HomeCraft',
   business_email: 'hello@homecraft.com',
@@ -32,6 +34,24 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tzReminderDismissed, setTzReminderDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(TZ_REMINDER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  // The saved time zone (no row yet = the default the booking flow uses).
+  const savedTimeZone = settings ? settings.time_zone ?? null : DEFAULT_TIME_ZONE;
+
+  const dismissTzReminder = () => {
+    setTzReminderDismissed(true);
+    try {
+      localStorage.setItem(TZ_REMINDER_KEY, '1');
+    } catch {
+      // Storage unavailable: hidden for this visit only.
+    }
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -248,6 +268,19 @@ export default function AdminSettings() {
                   ))}
                 </select>
                 <p className="text-xs text-ink-500 mt-1.5">Bookings, availability and booking notice use this time zone.</p>
+                {savedTimeZone === DEFAULT_TIME_ZONE && !tzReminderDismissed && (
+                  <p className="text-xs text-ink-500 mt-1.5">
+                    Is this your business's time zone? The sample setup uses {DEFAULT_TIME_ZONE}. Choose yours so
+                    available times and booking notice are right.{' '}
+                    <button
+                      type="button"
+                      onClick={dismissTzReminder}
+                      className="font-semibold text-ink-900 underline underline-offset-2 hover:text-ink-700"
+                    >
+                      It's correct
+                    </button>
+                  </p>
+                )}
               </div>
             </div>
           </div>

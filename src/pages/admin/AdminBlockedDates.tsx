@@ -166,6 +166,7 @@ export default function AdminBlockedDates() {
                     <button
                       onClick={() => remove(b.id)}
                       disabled={removingId === b.id}
+                      aria-label="Remove blocked date"
                       className="btn-ghost !px-2.5 !py-2 text-red-600 hover:bg-red-50"
                     >
                       {removingId === b.id ? (

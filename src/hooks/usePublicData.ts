@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isMissingTableError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   demoAppointments,
   demoBlockedDates,
@@ -25,6 +25,8 @@ interface PublicData {
   settings: BusinessSettings | null;
   loading: boolean;
   error: string | null;
+  // The tables don't exist: a fresh database without the setup SQL.
+  missingTables: boolean;
   // get_booked_slots: "missing" = older SQL without the function.
   busyState: BusyState;
   refresh: () => Promise<void>;
@@ -64,6 +66,7 @@ export function usePublicData(): PublicData {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [missingTables, setMissingTables] = useState(false);
   const [busyState, setBusyState] = useState<BusyState>('ok');
 
   const applyBusy = async (timeZone: string | null) => {
@@ -80,6 +83,7 @@ export function usePublicData(): PublicData {
 
   const load = async () => {
     setError(null);
+    setMissingTables(false);
 
     // Demo mode: skip every Supabase call and return safe fallback data.
     // The real Supabase logic below is left intact for when env is set.
@@ -123,6 +127,7 @@ export function usePublicData(): PublicData {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Failed to load data';
       setError(msg);
+      setMissingTables(isMissingTableError(e));
     } finally {
       setLoading(false);
     }
@@ -138,5 +143,5 @@ export function usePublicData(): PublicData {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { services, hours, blockedDates, appointments, settings, loading, error, busyState, refresh: load, refreshBusy };
+  return { services, hours, blockedDates, appointments, settings, loading, error, missingTables, busyState, refresh: load, refreshBusy };
 }

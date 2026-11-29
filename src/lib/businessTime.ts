@@ -65,7 +65,7 @@ export function parseDateKey(key: string): Date {
 
 /** IANA time zones for the settings selector, always including the current value. */
 export function timeZoneOptions(current?: string | null): string[] {
-  let zones: string[] = [];
+  let zones: string[];
   try {
     zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
   } catch {

@@ -39,6 +39,17 @@ type Notice = { title: string; detail?: string; onRetry?: () => void };
 
 const LOAD_ERROR = "We couldn't load the available times. Please try again.";
 
+// Setup messages for the site owner: a fresh database vs an older one.
+const FRESH_DATABASE: Notice = {
+  title: "Online booking isn't set up yet.",
+  detail: 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.',
+};
+const OUTDATED_DATABASE: Notice = {
+  title: 'Online booking needs a database update.',
+  detail:
+    'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.',
+};
+
 interface Props {
   data: ReturnType<typeof import('../../hooks/usePublicData').usePublicData>;
 }
@@ -51,19 +62,18 @@ interface FormState {
 }
 
 export default function Booking({ data }: Props) {
-  const { services, hours, blockedDates, appointments, settings, loading, error, busyState, refresh, refreshBusy } = data;
+  const { services, hours, blockedDates, appointments, settings, loading, error, missingTables, busyState, refresh, refreshBusy } = data;
   // The business time zone; null = settings row without a valid time_zone.
   const zone = resolveTimeZone(settings);
   const retry = () => void refresh();
   // Shown instead of the time slots: never "all times free" on an error.
   const bookingNotice: Notice | null =
-    error || busyState === 'failed'
+    missingTables
+      ? FRESH_DATABASE
+      : error || busyState === 'failed'
       ? { title: LOAD_ERROR, onRetry: retry }
       : busyState === 'missing' || (!zone && settings?.time_zone === undefined)
-      ? {
-          title: "Online booking isn't set up yet.",
-          detail: 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.',
-        }
+      ? OUTDATED_DATABASE
       : !zone
       ? {
           title: "Online booking isn't set up yet.",
@@ -188,7 +198,7 @@ export default function Booking({ data }: Props) {
               {step === 1 && (
                 <Step1
                   loading={loading}
-                  loadNotice={error ? { title: LOAD_ERROR, onRetry: retry } : null}
+                  loadNotice={missingTables ? FRESH_DATABASE : error ? { title: LOAD_ERROR, onRetry: retry } : null}
                   services={services}
                   selected={service}
                   onSelect={(s) => {
@@ -261,7 +271,7 @@ export default function Booking({ data }: Props) {
                         </>
                       ) : (
                         <>
-                          Confirm booking
+                          Request appointment
                           <CheckCircle2 className="h-4 w-4" />
                         </>
                       )}
@@ -504,7 +514,7 @@ function Step2({
       </div>
 
       {notice && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {notice}
         </div>
       )}
@@ -520,12 +530,14 @@ function Step2({
               <button
                 onClick={() => setCursor(addMonths(cursor, -1))}
                 disabled={isSameMonth(cursor, today)}
+                aria-label="Previous month"
                 className="h-8 w-8 rounded-lg border border-ink-100 hover:bg-ink-100 flex items-center justify-center disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setCursor(addMonths(cursor, 1))}
+                aria-label="Next month"
                 className="h-8 w-8 rounded-lg border border-ink-100 hover:bg-ink-100 flex items-center justify-center"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -700,7 +712,7 @@ function Step3({
       </div>
 
       {submitError && (
-        <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {submitError}
         </div>
       )}
@@ -720,14 +732,14 @@ function Step4({
 }) {
   const { service, slot, form } = confirmation;
   return (
-    <div className="p-8 sm:p-12 text-center">
+    <div role="status" className="p-8 sm:p-12 text-center">
       <div className="mx-auto h-16 w-16 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center shadow-soft">
         <CheckCircle2 className="h-8 w-8 text-emerald-600" />
       </div>
-      <h3 className="font-display font-bold text-2xl sm:text-3xl mt-5">Your repair is booked.</h3>
+      <h3 className="font-display font-bold text-2xl sm:text-3xl mt-5">Repair request received.</h3>
       <p className="text-ink-600 mt-3 max-w-md mx-auto">
-        Thanks{form.full_name ? `, ${form.full_name.split(' ')[0]}` : ''}! We've received your appointment request and will
-        confirm shortly. A reminder email will go out before your service window.
+        Thanks{form.full_name ? `, ${form.full_name.split(' ')[0]}` : ''}! Your appointment request is pending — we'll
+        confirm it shortly. A reminder email will go out before your service window.
       </p>
 
       <div className="mt-8 rounded-2xl border border-ink-100 bg-ink-50/70 p-5 text-left max-w-lg mx-auto">
@@ -845,7 +857,7 @@ function Summary({
 
         {confirmed && (
           <div className="mt-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 p-3 text-xs">
-            Appointment confirmed. We've saved it on our schedule.
+            Request received. Your appointment is pending until we confirm it.
           </div>
         )}
       </div>

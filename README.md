@@ -56,3 +56,12 @@ It does **not** chain `.select()` — the success confirmation is rendered from 
 3. If session → `supabase.auth.getUser()` then query `admin_users` where `user_id = user.id` with `.maybeSingle()`.
 4. Loading state is always cleared in a `finally` block.
 5. `onAuthStateChange` re-checks admin access on session changes — never auto-signs out.
+
+## Troubleshooting
+
+### Database setup is out of date
+
+- The booking page says **Online booking needs a database update.** when your Supabase project was created with an earlier version of the setup SQL, before the booking rules (the busy-times function and the business time zone).
+- The Full Setup SQL is for a new, empty project; on an existing project it stops at the first table that already exists.
+- **Site not live yet:** create a new Supabase project, run the latest Full Setup SQL from the guide, and update the two environment variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+- **Live site with real bookings:** don't delete anything; contact Profit Studio support at https://profitstudio.app/support for help updating the existing database.

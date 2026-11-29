@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   CalendarClock,
@@ -15,6 +15,8 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
+import { supabase } from '../../lib/supabase';
+import { resolveTimeZone } from '../../lib/businessTime';
 import AdminLogin from './AdminLogin';
 
 const NAV = [
@@ -30,6 +32,19 @@ export default function AdminLayout() {
   const auth = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  // Business time zone for the header date; null = use the device date.
+  const [zone, setZone] = useState<string | null>(null);
+
+  useEffect(() => {
+    void supabase
+      .from('business_settings')
+      .select('*')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error) setZone(resolveTimeZone(data));
+      });
+  }, []);
 
   if (auth.loading || !auth.checked) {
     return (
@@ -91,6 +106,7 @@ export default function AdminLayout() {
           <button
             className="ml-auto lg:hidden p-2 rounded-lg hover:bg-white/5"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Close menu"
           >
             <X className="h-5 w-5" />
           </button>
@@ -158,6 +174,7 @@ export default function AdminLayout() {
               <button
                 className="lg:hidden p-2 rounded-lg hover:bg-ink-100"
                 onClick={() => setSidebarOpen(true)}
+                aria-label="Open menu"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -169,7 +186,12 @@ export default function AdminLayout() {
               </p>
             </div>
             <div className="text-xs text-ink-500 hidden sm:block">
-              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              {new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                ...(zone ? { timeZone: zone } : {}),
+              })}
             </div>
           </div>
         </header>

@@ -8,6 +8,12 @@ const isPlaceholder = (v: string | undefined) =>
 
 export const isSupabaseConfigured = !isPlaceholder(rawUrl) && !isPlaceholder(rawKey);
 
+// A fresh Supabase project without the booking tables (Full Setup SQL not run yet).
+export const isMissingTableError = (e: unknown) => {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === 'PGRST205' || code === '42P01';
+};
+
 // When env is missing or contains placeholders, fall back to a *valid-format*
 // demo URL so `createClient` (which internally calls `new URL(...)`) never
 // throws and the app can render in demo mode. The real Supabase logic is
