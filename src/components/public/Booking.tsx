@@ -739,7 +739,7 @@ function Step4({
       <h3 className="font-display font-bold text-2xl sm:text-3xl mt-5">Repair request received.</h3>
       <p className="text-ink-600 mt-3 max-w-md mx-auto">
         Thanks{form.full_name ? `, ${form.full_name.split(' ')[0]}` : ''}! Your appointment request is pending — we'll
-        confirm it shortly. A reminder email will go out before your service window.
+        confirm it shortly.
       </p>
 
       <div className="mt-8 rounded-2xl border border-ink-100 bg-ink-50/70 p-5 text-left max-w-lg mx-auto">
