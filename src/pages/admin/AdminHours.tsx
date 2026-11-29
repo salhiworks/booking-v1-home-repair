@@ -199,8 +199,9 @@ export default function AdminHours() {
 
                 <div className="flex items-center gap-2 flex-1">
                   <div className="flex-1 max-w-[160px]">
-                    <p className="text-[10px] uppercase tracking-wider text-ink-500 font-semibold mb-1">From</p>
+                    <label htmlFor={`hours-${h.id}-from`} className="block text-[10px] uppercase tracking-wider text-ink-500 font-semibold mb-1">From</label>
                     <input
+                      id={`hours-${h.id}-from`}
                       type="time"
                       disabled={!h.is_open}
                       value={trim(h.start_time)}
@@ -210,8 +211,9 @@ export default function AdminHours() {
                   </div>
                   <span className="text-ink-400 pt-5">–</span>
                   <div className="flex-1 max-w-[160px]">
-                    <p className="text-[10px] uppercase tracking-wider text-ink-500 font-semibold mb-1">To</p>
+                    <label htmlFor={`hours-${h.id}-to`} className="block text-[10px] uppercase tracking-wider text-ink-500 font-semibold mb-1">To</label>
                     <input
+                      id={`hours-${h.id}-to`}
                       type="time"
                       disabled={!h.is_open}
                       value={trim(h.end_time)}

@@ -141,12 +141,12 @@ export default function AdminSettings() {
       />
 
       {error && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-4 text-sm mb-6">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-4 text-sm mb-6">
           {error}
         </div>
       )}
       {success && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 p-4 text-sm mb-6 inline-flex items-center gap-2">
+        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 p-4 text-sm mb-6 inline-flex items-center gap-2">
           <Check className="h-4 w-4" />
           Settings saved successfully.
         </div>
