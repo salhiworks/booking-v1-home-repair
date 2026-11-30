@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, ShieldCheck, Star, Calendar } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ShieldCheck, Calendar } from 'lucide-react';
 
 interface Props {
   businessName: string;
@@ -21,7 +21,7 @@ export default function Hero({ businessName, onBook, onServices }: Props) {
           <div className="lg:col-span-7 animate-fade-in-up">
             <span className="chip">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Now booking next-week appointments
+              Now taking online bookings
             </span>
 
             <h1 className="heading-xl mt-5 text-balance">
@@ -33,7 +33,7 @@ export default function Hero({ businessName, onBook, onServices }: Props) {
             </h1>
 
             <p className="mt-6 text-lg text-ink-600 max-w-xl text-pretty">
-              {businessName} sends background-checked repair technicians for plumbing, electrical, drywall, paint,
+              {businessName} sends a repair technician for plumbing, electrical, drywall, paint,
               furniture assembly, and routine home maintenance. Honest pricing, careful work, and a polished customer experience.
             </p>
 
@@ -48,9 +48,9 @@ export default function Hero({ businessName, onBook, onServices }: Props) {
             </div>
 
             <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 gap-4 max-w-2xl">
-              <Stat icon={<Star className="h-4 w-4" />} label="Avg. rating" value="4.9 / 5.0" />
-              <Stat icon={<ShieldCheck className="h-4 w-4" />} label="Background-checked" value="Every technician" />
-              <Stat icon={<BadgeCheck className="h-4 w-4" />} label="Workmanship" value="30-day guarantee" />
+              <Stat icon={<Calendar className="h-4 w-4" />} label="Booking" value="Online" />
+              <Stat icon={<ShieldCheck className="h-4 w-4" />} label="Up-front pricing" value="Shown per service" />
+              <Stat icon={<BadgeCheck className="h-4 w-4" />} label="Confirmation" value="We confirm every booking" />
             </div>
           </div>
 
@@ -76,8 +76,8 @@ export default function Hero({ businessName, onBook, onServices }: Props) {
                       <Calendar className="h-5 w-5" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs uppercase tracking-wider text-ink-500 font-semibold">Next available</p>
-                      <p className="text-sm font-semibold text-ink-900">Tomorrow · 9:30 AM – 12:00 PM</p>
+                      <p className="text-xs uppercase tracking-wider text-ink-500 font-semibold">Book online</p>
+                      <p className="text-sm font-semibold text-ink-900">Choose a time that suits you</p>
                     </div>
                     <button onClick={onBook} className="btn-primary !px-4 !py-2 text-xs">
                       Reserve
@@ -90,10 +90,10 @@ export default function Hero({ businessName, onBook, onServices }: Props) {
               <div className="hidden sm:block absolute -left-10 top-8 w-56 rounded-2xl bg-white/95 backdrop-blur border border-ink-100 shadow-card p-4">
                 <div className="flex items-center gap-2 text-xs text-ink-500 font-medium uppercase tracking-wider">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  Insured & licensed
+                  How it works
                 </div>
                 <p className="mt-2 text-sm text-ink-800 font-semibold">
-                  Workmanship covered by a 30-day repair guarantee.
+                  Pick a service and a time, and we'll confirm your visit.
                 </p>
               </div>
             </div>
@@ -103,7 +103,7 @@ export default function Hero({ businessName, onBook, onServices }: Props) {
         {/* Trust strip */}
         <div className="mt-16 sm:mt-24 grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { k: 'Same-week scheduling', v: 'Most repairs booked within 3 days' },
+            { k: 'Online scheduling', v: 'Pick a time that suits you' },
             { k: 'Up-front pricing', v: 'No surprise costs at the door' },
             { k: 'Tidy work', v: 'We respect your home and clean up' },
             { k: 'Real humans', v: 'Local team — not a call center' },

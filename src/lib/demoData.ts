@@ -49,7 +49,7 @@ export const demoServices: Service[] = [
     id: 'demo-svc-electrical',
     name: 'Electrical Repair Visit',
     description:
-      'Safe electrical repair by a licensed technician — outlets, switches, and light fixtures.',
+      'Safe electrical repair by a repair technician — outlets, switches, and light fixtures.',
     duration_minutes: 60,
     price: 199,
     is_active: true,

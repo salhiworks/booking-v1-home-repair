@@ -378,7 +378,7 @@ function Step1({
         </span>
         <div>
           <h3 className="font-display font-semibold text-xl">Select a home repair service</h3>
-          <p className="text-sm text-ink-500">All services are performed by a licensed repair technician.</p>
+          <p className="text-sm text-ink-500">All services are performed by a repair technician.</p>
         </div>
       </div>
 

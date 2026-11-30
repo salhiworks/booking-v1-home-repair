@@ -24,13 +24,13 @@ export default function Footer({ settings }: Props) {
               </div>
             </div>
             <p className="mt-5 text-sm text-ink-400 max-w-md">
-              Premium home repair for the home you live in. Licensed technicians, honest pricing, and a polished customer experience —
+              Premium home repair for the home you live in. Skilled repair work, honest pricing, and a polished customer experience —
               from your first call to the final inspection.
             </p>
             <div className="mt-6 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">Licensed</span>
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">Insured</span>
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">30-day workmanship</span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">Online booking</span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">Up-front pricing</span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">Email confirmation</span>
             </div>
           </div>
 

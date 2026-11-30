@@ -58,8 +58,8 @@ export default function About({ settings }: Props) {
                     <Hammer className="h-5 w-5" />
                   </span>
                   <div>
-                    <p className="font-display text-xl font-bold">12+ years</p>
-                    <p className="text-xs text-ink-300">Trusted by local homeowners</p>
+                    <p className="font-display text-xl font-bold">Book online</p>
+                    <p className="text-xs text-ink-300">We confirm every booking</p>
                   </div>
                 </div>
               </div>
@@ -83,9 +83,9 @@ export default function About({ settings }: Props) {
 
             <div className="mt-8 grid sm:grid-cols-2 gap-4">
               {[
-                { icon: <ShieldCheck className="h-4 w-4" />, t: 'Insured & licensed', d: 'Every technician on our team is vetted and insured.' },
+                { icon: <ShieldCheck className="h-4 w-4" />, t: 'Clear explanations', d: 'We explain the work before we start.' },
                 { icon: <Wrench className="h-4 w-4" />, t: 'Skilled trades', d: 'Plumbing, electrical, drywall, paint, assembly, and more.' },
-                { icon: <CheckCircle2 className="h-4 w-4" />, t: '30-day workmanship', d: 'If something we fixed has an issue, we come back.' },
+                { icon: <CheckCircle2 className="h-4 w-4" />, t: 'Up-front pricing', d: 'Each service shows its price before you book.' },
                 { icon: <Sparkles className="h-4 w-4" />, t: 'Tidy work habits', d: 'We protect floors and clean up before we leave.' },
               ].map((f) => (
                 <div key={f.t} className="rounded-2xl border border-ink-100 bg-white p-5 shadow-soft">
@@ -101,9 +101,9 @@ export default function About({ settings }: Props) {
             </div>
 
             <div className="mt-10 grid grid-cols-3 gap-4">
-              <Metric value="4,200+" label="Repairs completed" />
-              <Metric value="98%" label="Homeowner satisfaction" />
-              <Metric value="< 30 min" label="Avg. response time" />
+              <Metric value="Online" label="Booking" />
+              <Metric value="By email" label="Confirmation" />
+              <Metric value="Your pick" label="Time slot" />
             </div>
           </div>
         </div>

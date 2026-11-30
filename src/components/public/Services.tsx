@@ -20,10 +20,10 @@ export default function Services({ services, loading, onBook }: Props) {
               Repair services
             </span>
             <h2 className="heading-lg mt-3 text-balance">
-              Trusted home repair, scheduled in minutes.
+              Home repair, scheduled in minutes.
             </h2>
             <p className="text-ink-600 mt-4 text-pretty">
-              Every service below is performed by a licensed repair technician on our local team. Pick the service that
+              Every service below is performed by a repair technician on our local team. Pick the service that
               fits your home, then pick a time that works for you.
             </p>
           </div>
