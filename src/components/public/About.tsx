@@ -42,8 +42,8 @@ export default function About({ settings }: Props) {
                   </div>
                   <div className="rounded-3xl overflow-hidden shadow-card aspect-[3/4]">
                     <img
-                      src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=900&q=80"
-                      alt="Bright modern home interior, tidy and well maintained"
+                      src="https://images.unsplash.com/photo-1731168273756-e02cae42265b?auto=format&fit=crop&w=900&q=80"
+                      alt="A worker in a cap and overalls cutting a tile with an angle grinder"
                       className="h-full w-full object-cover"
                       loading="lazy"
                     />
